@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aprop · simulación de la app</title>
+<meta name="claude:search" content="Simulación interactiva y completa de la app Aprop, que localiza a un niño a través de la etiqueta de su camiseta. Incluye bienvenida, registro de la prenda, varios niños, mapa vivo, modo salida, cómo llegar, hacer sonar la etiqueta, alertas con detalle, historial, prendas, tienda, cuidadores, privacidad y ayuda. Aspecto de app móvil verde suave.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calmada y tranquilizadora, como una app familiar real
+   IDEA: el móvil del padre durante una salida a un parque temático
+   PICTURE: la propia app, con un mapa vivo donde el niño se mueve
+   COLOUR and TYPE: verde salvia profundo, fondo claro, ámbar solo para urgencias; Nunito redondeada
+   LAYOUT: pantalla de móvil a toda la ventana en el teléfono; marco de móvil centrado en el ordenador */
+:root{color-scheme:light dark;--bg:light-dark(#F5F7F4,#101614);--card:light-dark(#FFFFFF,#1A2321);--ink:light-dark(#1E2B29,#E8F0EE);--mute:light-dark(#4F605D,#A9BBB7);--line:light-dark(#E2E8E5,#2A3633);--pri:light-dark(#2E6B63,#5FB3A6);--pri-ink:light-dark(#FFFFFF,#0D1A18);--soft:light-dark(#E3EFEC,#1F3430);--warn:light-dark(#9A4A08,#F0A05A);--warn-soft:light-dark(#FBEFE3,#3A2717);--outer:light-dark(#DDE6E2,#070B0A)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--outer);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
+.note{max-width:420px;text-align:center;font-size:13px;color:var(--mute)}
+.phone{width:100%;max-width:400px;height:min(840px,calc(100vh - 80px));min-height:620px;background:var(--bg);border-radius:36px;box-shadow:0 20px 60px rgba(20,40,36,.18);overflow:hidden;display:flex;flex-direction:column;position:relative;border:1px solid var(--line)}
+.phone.big{font-size:19px}.phone.big h1{font-size:30px}
+@media(max-width:600px){.wrap{padding:0;gap:0}.phone{max-width:none;height:100vh;height:100dvh;min-height:0;border-radius:0;border:0;box-shadow:none}.note{display:none}}
+.sim{background:var(--soft);color:var(--pri);font-size:12px;font-weight:800;text-align:center;padding:6px 10px}
+.screen{flex:1;overflow-y:auto;padding:20px 20px 18px;display:none;flex-direction:column;gap:14px}
+.screen.on{display:flex}
+h1{margin:0;font-size:26px;line-height:1.15;font-weight:800}
+h2{margin:0;font-size:17px;font-weight:800}
+p{margin:0}.mute{color:var(--mute)}.small{font-size:14px}
+.btn{display:block;width:100%;min-height:52px;border:0;border-radius:16px;background:var(--pri);color:var(--pri-ink);font-weight:800;font-size:16px;cursor:pointer;padding:0 14px}
+.btn.ghost{background:transparent;border:2px solid var(--pri);color:var(--pri)}
+.btn.warn{background:var(--warn);color:#fff}
+.btn:disabled{opacity:.45}
+.btn:focus-visible,.chip:focus-visible,.tab:focus-visible,.sw:focus-visible,.item:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+.field{display:flex;flex-direction:column;gap:6px}.field label,.lab{font-size:14px;font-weight:700;color:var(--mute)}
+.field input,.field select{min-height:50px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);font-size:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip{min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:800;cursor:pointer;padding:0 6px}
+.chip.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+.back{background:none;border:0;color:var(--pri);font-weight:800;padding:6px 0;min-height:44px;text-align:left;cursor:pointer;align-self:flex-start}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;min-height:56px}
+.ico{width:42px;height:42px;border-radius:50%;background:var(--soft);display:grid;place-items:center;color:var(--pri);font-weight:800;flex:none}
+.pill{background:var(--soft);color:var(--pri);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+.pill.w{background:var(--warn-soft);color:var(--warn)}
+.sw{width:56px;height:32px;border:0;border-radius:99px;background:#B9C6C2;padding:4px;display:flex;cursor:pointer;flex:none}
+.sw::after{content:"";width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-checked=true]{background:var(--pri)}.sw[aria-checked=true]::after{transform:translateX(24px)}
+.dots{display:flex;gap:6px;justify-content:center}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--pri);width:22px;border-radius:4px}
+nav{display:none;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:8px 4px 14px}
+nav.on{display:flex}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:6px 2px;border:0;border-radius:14px;background:none;color:var(--mute);font-size:12px;font-weight:700;cursor:pointer;position:relative}
+.tab.on{background:var(--soft);color:var(--pri);font-weight:800}
+.tab svg{width:22px;height:22px}
+.badge{position:absolute;top:2px;right:10px;min-width:18px;height:18px;border-radius:9px;background:var(--warn);color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 4px}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 14px;font-weight:700;font-size:14px;z-index:6;display:none}
+@keyframes ring{0%{r:20;opacity:.7}100%{r:60;opacity:0}}
+.ringing circle.r{animation:ring 1s ease-out infinite}
+.timeline{border-left:3px solid var(--soft);margin-left:10px;padding-left:16px;display:flex;flex-direction:column;gap:14px}
+</style>
+<div class="wrap">
+<p class="note">Simulación académica del proyecto Aprop (Gestión de la Innovación, IQS). No localiza a nadie: los niños, las personas y los movimientos son ficticios.</p>
+<main class="phone" id="phone" aria-label="Simulación de la app Aprop">
+<div class="sim">Simulación · prototipo académico</div>
+
+<!-- ONBOARDING -->
+<section class="screen on" id="s-intro">
+<div style="flex:1;display:flex;flex-direction:column;gap:18px;justify-content:center;text-align:center;align-items:center">
+<svg aria-hidden="true" width="64" height="64" viewBox="0 0 44 44"><rect width="44" height="44" rx="13" fill="#2E6B63"/><path d="M22 10c-5 0-9 3.9-9 8.8C13 25.5 22 34 22 34s9-8.5 9-15.2C31 13.9 27 10 22 10Z" fill="#E3EFEC"/><circle cx="22" cy="18.8" r="3.6" fill="#2E6B63"/></svg>
+<div id="slide" style="min-height:170px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center"></div>
+<div class="dots" id="dots"><i></i><i></i><i></i></div>
+</div>
+<button class="btn" id="introNext">Siguiente</button>
+<button class="back" style="align-self:center" data-go="inicio">Saltar</button>
+</section>
+
+<section class="screen" id="s-inicio">
+<div style="flex:1;display:flex;flex-direction:column;gap:16px;justify-content:center">
+<h1>Crea tu cuenta</h1>
+<p class="mute">La app es gratuita y no tiene cuotas.</p>
+<div class="field"><label for="nom">Tu nombre</label><input id="nom" value="Laura" autocomplete="off"></div>
+<div class="field"><label for="mail">Correo electrónico</label><input id="mail" type="email" value="laura@ejemplo.com" autocomplete="off"></div>
+<label class="row small" style="cursor:pointer"><input type="checkbox" id="acepto" checked style="width:22px;height:22px;accent-color:#2E6B63">Acepto la política de privacidad: la ubicación solo la ve mi círculo de cuidadores.</label>
+</div>
+<button class="btn" id="crear">Crear cuenta y añadir camiseta</button>
+<button class="back" style="align-self:center" data-go="mapa">Ya tengo cuenta</button>
+</section>
+
+<section class="screen" id="s-escanear">
+<button class="back" data-go="inicio">‹ Atrás</button>
+<p style="font-size:13px;font-weight:800;color:var(--pri)">PASO 1 DE 2</p>
+<h1>Añade su camiseta</h1>
+<p class="mute">Apunta con la cámara al código de la etiqueta del cuello.</p>
+<div style="height:220px;border-radius:24px;background:#2B3836;display:flex;align-items:center;justify-content:center;position:relative">
+<div style="width:160px;height:160px;border:3px dashed #9FD3C9;border-radius:20px;display:flex;align-items:center;justify-content:center">
+<svg role="img" aria-label="Código de la etiqueta" width="86" height="86" viewBox="0 0 60 60"><rect width="60" height="60" rx="8" fill="#fff"/><g fill="#1E2B29"><rect x="8" y="8" width="12" height="12"/><rect x="40" y="8" width="12" height="12"/><rect x="8" y="40" width="12" height="12"/><rect x="26" y="10" width="6" height="6"/><rect x="26" y="26" width="8" height="8"/><rect x="40" y="28" width="6" height="6"/><rect x="28" y="42" width="6" height="10"/><rect x="44" y="42" width="8" height="6"/></g></svg>
+</div>
+<p id="camtxt" style="position:absolute;bottom:10px;font-size:14px;font-weight:700;color:#DDEDE9">Buscando la etiqueta…</p>
+</div>
+<div class="card row" id="found" hidden style="border-color:#9FD3C9"><div class="ico">✓</div><div><h2>Camiseta detectada</h2><p class="mute small">Talla 5-6 años · Azul marino · etiqueta activa</p></div></div>
+<div class="grow"></div>
+<button class="btn" id="vincular" data-go="perfil" disabled>Vincular camiseta</button>
+</section>
+
+<section class="screen" id="s-perfil">
+<button class="back" data-go="escanear">‹ Atrás</button>
+<p style="font-size:13px;font-weight:800;color:var(--pri)">PASO 2 DE 2</p>
+<h1>¿Quién la lleva?</h1>
+<div class="field"><label for="kidname">Nombre o apodo</label><input id="kidname" value="Leo" autocomplete="off"></div>
+<div class="field"><span class="lab">Edad</span><div class="chips" id="ages" style="grid-template-columns:repeat(6,minmax(0,1fr))"></div></div>
+<div class="field"><span class="lab">Color para reconocerlo en el mapa</span><div class="chips" id="colors" style="grid-template-columns:repeat(5,minmax(0,1fr))"></div></div>
+<div class="grow"></div>
+<button class="btn" id="guardarPerfil">Guardar y ver el mapa</button>
+</section>
+
+<!-- MAPA -->
+<section class="screen" id="s-mapa" style="padding:14px 14px 10px;gap:10px">
+<div class="row">
+<div class="row grow" id="kidsel" style="gap:6px;overflow-x:auto"></div>
+<button class="chip" style="min-height:40px;font-size:13px;padding:0 10px" data-go="salida" id="modepill">Modo salida</button>
+</div>
+<p class="mute small" id="upd">Actualizado ahora</p>
+<div style="position:relative;flex:1;min-height:230px;border-radius:22px;overflow:hidden">
+<svg id="map" viewBox="0 0 360 360" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" role="img" aria-label="Mapa con la posición del niño y la tuya">
+<rect width="360" height="360" fill="#E9EEE6"/>
+<path d="M0 100 Q110 70 200 120 T360 100 V170 Q280 190 200 180 T0 180Z" fill="#CFE5C9"/>
+<path d="M230 240 h130 v120 h-130z" fill="#D5E8F0"/><text x="300" y="300" text-anchor="middle" font-size="11" fill="#5C7E8C" font-family="Nunito">Piscina</text>
+<rect x="20" y="210" width="80" height="50" rx="8" fill="#F1E4D0"/><text x="60" y="240" text-anchor="middle" font-size="11" fill="#7A6548" font-family="Nunito">Atracciones</text>
+<path d="M-10 270 L370 225" stroke="#fff" stroke-width="20"/><path d="M130 -10 L160 370" stroke="#fff" stroke-width="16"/><path d="M0 50 L360 30" stroke="#fff" stroke-width="10"/>
+<circle id="zone" cx="180" cy="190" r="90" fill="#2E6B63" fill-opacity=".08" stroke="#2E6B63" stroke-width="2" stroke-dasharray="6 6"/>
+<line id="link" x1="180" y1="190" x2="220" y2="160" stroke="#2E6B63" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/>
+<circle cx="180" cy="190" r="14" fill="#3B6FD8" fill-opacity=".2"/><circle cx="180" cy="190" r="8" fill="#3B6FD8" stroke="#fff" stroke-width="3"/>
+<g id="kidg"><circle class="r" r="20" fill="none" stroke="#2E6B63" stroke-width="3" opacity="0"/><circle id="kidc" r="20" fill="#2E6B63" stroke="#fff" stroke-width="4"/><text text-anchor="middle" dy="6" fill="#fff" font-size="17" font-weight="800" font-family="Nunito,sans-serif" id="kidini">L</text></g>
+<g id="arrowg" style="display:none"><path id="arrow" d="M180 190 L180 190" stroke="#3B6FD8" stroke-width="5" stroke-linecap="round" marker-end="url(#ah)"/></g>
+<defs><marker id="ah" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#3B6FD8"/></marker></defs>
+</svg>
+<div id="nosignal" style="display:none;position:absolute;inset:0;background:rgba(245,247,244,.86);align-items:center;justify-content:center;text-align:center;padding:20px;font-weight:800;color:var(--warn)">Prenda sin señal<br><span class="mute small" style="font-weight:600">Última posición conocida hace 4 min</span></div>
+</div>
+<div class="card" style="display:flex;flex-direction:column;gap:9px;padding:14px">
+<div class="row"><h2 class="grow" id="dist">Leo está a 18 m de ti</h2><span id="state" class="pill">Dentro de la zona</span></div>
+<div style="height:8px;border-radius:99px;background:var(--soft)"><div id="bar" style="height:8px;border-radius:99px;background:var(--pri);width:50%;transition:width .5s"></div></div>
+<div class="chips" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+<button class="chip" id="llegar">Cómo llegar</button><button class="chip" id="sonar">Hacer sonar</button><button class="chip" data-go="historial">Historial</button>
+</div>
+<details><summary style="cursor:pointer;font-weight:800;color:var(--pri);font-size:14px;min-height:30px">Simular una situación</summary>
+<div class="chips" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px">
+<button class="chip" data-sim="lejos">Se aleja</button><button class="chip" data-sim="caida">Caída fuerte</button>
+<button class="chip" data-sim="agua">Se mete en el agua</button><button class="chip" data-sim="sos">Pulsa SOS</button>
+<button class="chip" data-sim="cambio">Se cambia de camiseta</button><button class="chip" data-sim="vuelve">Vuelve a tu lado</button>
+</div></details>
+</div>
+</section>
+
+<section class="screen" id="s-salida">
+<button class="back" data-go="mapa">‹ Mapa</button>
+<div class="row"><h1 class="grow">Modo salida</h1><button class="sw" role="switch" aria-checked="true" aria-label="Activar modo salida" id="swsalida"></button></div>
+<p class="mute small">Actívalo al llegar a un sitio con mucha gente. Fuera del modo salida, nadie ve dónde está <span class="kn">Leo</span>.</p>
+<div class="field"><span class="lab">¿Dónde estáis?</span><div class="chips" id="places" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
+<div class="field"><span class="lab">Distancia máxima</span><div class="chips" id="dists"></div></div>
+<div class="field"><span class="lab">Duración</span><div class="chips" id="durs" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div></div>
+<div class="field"><span class="lab">Avisar también a</span><div id="notify" style="display:flex;flex-direction:column;gap:8px"></div></div>
+<p id="sum" style="font-weight:800;color:var(--pri)"></p>
+<button class="btn" data-go="mapa">Guardar</button>
+</section>
+
+<section class="screen" id="s-historial">
+<button class="back" data-go="mapa">‹ Mapa</button>
+<h1>Historial de hoy</h1>
+<p class="mute small">Se borra solo a las 24 horas. Solo lo ve tu círculo.</p>
+<div class="timeline" id="hist"></div>
+</section>
+
+<!-- ALERTAS -->
+<section class="screen" id="s-alertas">
+<h1>Alertas</h1>
+<p class="mute" id="noal">Todavía no hay alertas. Prueba «Simular una situación» desde el mapa.</p>
+<div id="allist" style="display:flex;flex-direction:column;gap:10px"></div>
+</section>
+
+<section class="screen" id="s-alerta">
+<button class="back" data-go="alertas">‹ Alertas</button>
+<span id="adpill" class="pill w" style="align-self:flex-start">Ahora</span>
+<h1 id="adt"></h1>
+<p id="add" class="mute"></p>
+<div class="card"><p class="lab">Qué hacer</p><p id="adh" class="small"></p></div>
+<button class="btn" id="adver">Ver en el mapa</button>
+<button class="btn ghost" id="adllamar">Avisar al círculo</button>
+<button class="btn ghost" id="adres">Marcar como resuelta</button>
+</section>
+
+<!-- FAMILIA -->
+<section class="screen" id="s-familia">
+<h1>Familia</h1>
+<p class="lab">Niños</p>
+<div id="kidlist" style="display:flex;flex-direction:column;gap:8px"></div>
+<button class="btn ghost" data-go="escanear">+ Añadir otro niño o prenda</button>
+<p class="lab">Prendas</p>
+<div id="garments" style="display:flex;flex-direction:column;gap:8px"></div>
+<p class="lab">Círculo de cuidadores</p>
+<div id="people" style="display:flex;flex-direction:column;gap:8px"></div>
+<button class="btn" data-go="invitar">Invitar a alguien</button>
+</section>
+
+<section class="screen" id="s-invitar">
+<button class="back" data-go="familia">‹ Familia</button>
+<h1>Invitar al círculo</h1>
+<div class="field"><label for="invn">Nombre</label><input id="invn" placeholder="Por ejemplo, el abuelo Joan"></div>
+<div class="field"><span class="lab">Relación</span><div class="chips" id="rels" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div></div>
+<div class="field"><span class="lab">Qué puede ver</span><div class="chips" id="perms" style="grid-template-columns:repeat(1,minmax(0,1fr))"></div></div>
+<p class="mute small">En familias separadas, los dos progenitores pueden tener acceso «Siempre», con los mismos permisos.</p>
+<div class="grow"></div>
+<button class="btn" id="invsend">Enviar invitación</button>
+</section>
+
+<!-- TIENDA -->
+<section class="screen" id="s-tienda">
+<h1>Tienda</h1>
+<p class="mute small">Ropa infantil de 3 a 8 años con localizador en la etiqueta. Empezamos con camisetas; pantalones y jerséis, próximamente.</p>
+<div id="products" style="display:flex;flex-direction:column;gap:10px"></div>
+<div class="card" style="background:var(--soft);border:0"><p class="small"><b>Preventa con 30 días de prueba.</b> Si no te convence, te devolvemos el dinero.</p></div>
+</section>
+
+<section class="screen" id="s-compra">
+<button class="back" data-go="tienda">‹ Tienda</button>
+<h1 id="ctit"></h1>
+<p class="mute" id="cdesc"></p>
+<div class="field"><span class="lab">Talla</span><div class="chips" id="sizes" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div></div>
+<div class="field"><span class="lab">Color</span><div class="chips" id="pcolors" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div></div>
+<div class="card row"><span class="grow">Total</span><b id="ctot" style="font-size:22px"></b></div>
+<button class="btn" id="cbuy">Reservar en preventa</button>
+</section>
+
+<!-- AJUSTES -->
+<section class="screen" id="s-ajustes">
+<h1>Ajustes y privacidad</h1>
+<div class="card row"><div class="grow"><h2>Ubicación solo en modo salida</h2><p class="mute small">Fuera de las salidas, nadie la ve.</p></div><button class="sw" role="switch" aria-checked="true" aria-label="Ubicación solo en modo salida"></button></div>
+<div class="card row"><div class="grow"><h2>Historial de 24 horas</h2><p class="mute small">Después se borra solo.</p></div><button class="sw" role="switch" aria-checked="true" aria-label="Historial de 24 horas"></button></div>
+<div class="card row"><div class="grow"><h2>Avisos con sonido</h2><p class="mute small">Aunque el móvil esté en silencio.</p></div><button class="sw" role="switch" aria-checked="true" aria-label="Avisos con sonido"></button></div>
+<div class="card row"><div class="grow"><h2>Modo sencillo</h2><p class="mute small">Letra grande y solo avisos, pensado para abuelos.</p></div><button class="sw" role="switch" aria-checked="false" aria-label="Modo sencillo" id="swsimple"></button></div>
+<button class="btn ghost" id="clear">Borrar el historial ahora</button>
+<button class="item" data-go="ayuda"><div class="ico">?</div><div class="grow"><h2>Cómo funciona</h2><p class="mute small">Lavado, batería, cobertura y privacidad</p></div>›</button>
+<div class="card" style="background:var(--soft);border:0"><p class="small"><b>Aprop no guarda datos de salud.</b> La etiqueta no mide el pulso: solo detecta su posición, golpes fuertes y el agua para avisarte.</p></div>
+</section>
+
+<section class="screen" id="s-ayuda">
+<button class="back" data-go="ajustes">‹ Ajustes</button>
+<h1>Cómo funciona</h1>
+<div id="faq" style="display:flex;flex-direction:column;gap:8px"></div>
+</section>
+
+<nav id="nav" aria-label="Menú principal">
+<button class="tab" data-go="mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg><span>Mapa</span></button>
+<button class="tab" data-go="alertas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4l2-2Z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Alertas</span><b class="badge" id="badge">0</b></button>
+<button class="tab" data-go="familia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.9.4 5 2.8 5 5.8"/></svg><span>Familia</span></button>
+<button class="tab" data-go="tienda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4-3c0 2-2 3-4 3S8 5 8 3Z"/></svg><span>Tienda</span></button>
+<button class="tab" data-go="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/></svg><span>Ajustes</span></button>
+</nav>
+
+<div class="toast" id="toast" role="status"></div>
+<div id="modal" hidden style="position:absolute;inset:0;background:rgba(10,20,18,.55);display:flex;align-items:flex-end;padding:14px;z-index:5">
+<div class="card" role="alertdialog" aria-labelledby="mt" style="width:100%;display:flex;flex-direction:column;gap:10px;border-radius:24px">
+<span class="pill w" style="align-self:flex-start">Alerta</span>
+<h2 id="mt" style="font-size:20px"></h2><p id="md" class="mute"></p>
+<button class="btn" id="mok">Ver en el mapa</button>
+<button class="btn ghost" id="mdet">Ver detalle</button>
+</div></div>
+</main>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLORS=['#2E6B63','#3B6FD8','#B4537A','#C27A12','#6B58B8'];
+const st={kids:[{n:'Leo',age:5,col:'#2E6B63',x:220,y:160},{n:'Martina',age:8,col:'#B4537A',x:150,y:130}],cur:0,place:'Parque temático',limit:30,dur:'4 horas',on:true,alerts:[],unread:0,signal:true,nav:false,sel:{},
+ people:[{n:'Laura (tú)',r:'Madre · administradora',p:'Siempre'},{n:'Marta',r:'Pareja',p:'Siempre'},{n:'Abuela Rosa',r:'Abuela',p:'Solo en modo salida'},{n:'Monitor de colonias',r:'Invitación pendiente',p:'Temporal (7 días)'}],
+ notify:{Marta:true,'Abuela Rosa':false},hist:[]};
+const kid=()=>st.kids[st.cur];
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200);};
+function go(id){
+  $$('.screen').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));
+  const main=['mapa','alertas','familia','tienda','ajustes','salida','historial','alerta','invitar','compra','ayuda'].includes(id);
+  $('#nav').classList.toggle('on',main);
+  const tabOf={salida:'mapa',historial:'mapa',alerta:'alertas',invitar:'familia',compra:'tienda',ayuda:'ajustes'};
+  $$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.go===(tabOf[id]||id)));
+  if(id==='escanear')scan();
+  if(id==='alertas'){st.unread=0;badge();renderAlerts();}
+  if(id==='familia')renderFamily();
+  if(id==='historial')renderHist();
+  if(id==='salida')renderSalida();
+  $$('.kn').forEach(e=>e.textContent=kid().n);
+  $('.screen.on').scrollTop=0;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b&&!b.disabled)go(b.dataset.go);});
+// intro
+const SL=[['Se lava como cualquier camiseta','El localizador va escondido en la etiqueta del cuello.'],['No se carga nunca','Está diseñada para funcionar sin cargador. El niño no tiene que llevar ni cuidar ningún aparato.'],['Tú decides quién lo ve','Solo tu círculo de cuidadores, y solo en las salidas si así lo eliges.']];
+let si=0;function slide(){$('#slide').innerHTML=`<h1>${SL[si][0]}</h1><p class="mute">${SL[si][1]}</p>`;$$('#dots i').forEach((d,i)=>d.classList.toggle('on',i===si));$('#introNext').textContent=si===2?'Empezar':'Siguiente';}
+$('#introNext').onclick=()=>{if(si<2){si++;slide();}else go('inicio');};slide();
+$('#crear').onclick=()=>{if(!$('#acepto').checked){toast('Acepta la política de privacidad para continuar');return;}go('escanear');};
+function scan(){$('#found').hidden=true;$('#vincular').disabled=true;$('#camtxt').textContent='Buscando la etiqueta…';setTimeout(()=>{$('#found').hidden=false;$('#vincular').disabled=false;$('#camtxt').textContent='Etiqueta leída';},1300);}
+function chips(el,items,cur,set,fmt){el.innerHTML=items.map((v,i)=>`<button class="chip${v===cur?' on':''}" data-i="${i}" ${fmt&&fmt.style?`style="${fmt.style(v)}"`:''} ${fmt&&fmt.label?`aria-label="${fmt.label(v)}"`:''}>${fmt&&fmt.txt?fmt.txt(v):esc(v)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(b)set(items[+b.dataset.i]);};}
+let draft={age:5,col:'#2E6B63'};
+function renderPerfil(){chips($('#ages'),[3,4,5,6,7,8],draft.age,v=>{draft.age=v;renderPerfil();});chips($('#colors'),COLORS,draft.col,v=>{draft.col=v;renderPerfil();},{style:v=>`background:${v};border-color:${v===draft.col?'var(--ink)':v};border-width:3px`,txt:v=>v===draft.col?'✓':'',label:v=>'Color'});}
+renderPerfil();
+$('#guardarPerfil').onclick=()=>{const n=$('#kidname').value.trim()||'Leo';const ex=st.kids.findIndex(k=>k.n===n);if(ex>=0){Object.assign(st.kids[ex],{age:draft.age,col:draft.col});st.cur=ex;}else{st.kids.push({n,age:draft.age,col:draft.col,x:200,y:200});st.cur=st.kids.length-1;}renderKids();go('mapa');toast(`${n} ya aparece en el mapa`);};
+function renderKids(){$('#kidsel').innerHTML=st.kids.map((k,i)=>`<button class="chip${i===st.cur?' on':''}" data-k="${i}" style="min-height:40px;padding:0 12px;white-space:nowrap">${esc(k.n)}</button>`).join('');$('#kidc').setAttribute('fill',kid().col);$('#kidini').textContent=kid().n[0].toUpperCase();}
+$('#kidsel').onclick=e=>{const b=e.target.closest('[data-k]');if(b){st.cur=+b.dataset.k;st.signal=true;renderKids();}};
+// salida
+function renderSalida(){
+  chips($('#places'),['Parque temático','Playa','Excursión','Ciudad'],st.place,v=>{st.place=v;renderSalida();});
+  chips($('#dists'),[10,30,50,100],st.limit,v=>{st.limit=v;renderSalida();},{txt:v=>v+' m'});
+  chips($('#durs'),['2 horas','4 horas','Todo el día'],st.dur,v=>{st.dur=v;renderSalida();});
+  $('#notify').innerHTML=Object.keys(st.notify).map(n=>`<label class="card row" style="padding:10px 14px;cursor:pointer"><input type="checkbox" data-n="${esc(n)}" ${st.notify[n]?'checked':''} style="width:22px;height:22px;accent-color:#2E6B63"><span>${esc(n)}</span></label>`).join('');
+  $('#sum').textContent=st.on?`Te avisaremos si ${kid().n} se aleja más de ${st.limit} m durante ${st.dur.toLowerCase()}.`:'Modo salida desactivado: no recibirás avisos de distancia.';
+  pill();
+}
+$('#notify').onchange=e=>{const c=e.target.closest('[data-n]');if(c)st.notify[c.dataset.n]=c.checked;};
+function pill(){$('#modepill').textContent=st.on?`Salida · ${st.limit} m`:'Salida apagada';$('#modepill').classList.toggle('on',st.on);}
+$('#swsalida').onclick=e=>{st.on=!st.on;e.currentTarget.setAttribute('aria-checked',st.on);renderSalida();log(st.on?'Modo salida activado':'Modo salida desactivado');};
+// mapa vivo
+let tgt=null,alerted=false,sec=0;
+const PX=90/30;
+function dist(){const k=kid();return Math.round(Math.hypot(k.x-180,k.y-190)/PX);}
+function tick(){
+  st.kids.forEach((k,i)=>{if(i===st.cur&&tgt){k.x+=(tgt[0]-k.x)*.12;k.y+=(tgt[1]-k.y)*.12;if(Math.hypot(tgt[0]-k.x,tgt[1]-k.y)<2)tgt=null;}else if(!(i===st.cur&&!st.signal)){k.x+=(Math.random()-.5)*6+(185-k.x)*.01;k.y+=(Math.random()-.5)*6+(175-k.y)*.01;}});
+  const k=kid();
+  $('#kidg').setAttribute('transform',`translate(${k.x.toFixed(1)} ${k.y.toFixed(1)})`);
+  $('#link').setAttribute('x2',k.x.toFixed(1));$('#link').setAttribute('y2',k.y.toFixed(1));
+  $('#zone').setAttribute('r',Math.min(st.limit*PX,175));
+  if(st.nav){const dx=k.x-180,dy=k.y-190,L=Math.hypot(dx,dy)||1;$('#arrow').setAttribute('d',`M180 190 L${(180+dx/L*40).toFixed(1)} ${(190+dy/L*40).toFixed(1)}`);}
+  const d=dist(),out=st.on&&d>st.limit;
+  sec=st.signal?0:sec+0.4;
+  $('#upd').textContent=st.signal?`Actualizado ahora · ${st.place}`:`Sin señal · ${st.place}`;
+  $('#nosignal').style.display=st.signal?'none':'flex';
+  $('#dist').textContent=st.nav?`Camina ${d} m hacia ${k.n}`:`${k.n} está a ${d} m de ti`;
+  const s=$('#state');s.textContent=!st.on?'Salida apagada':out?'Fuera de la zona':'Dentro de la zona';s.classList.toggle('w',out);
+  $('#bar').style.width=Math.min(100,d/st.limit*100)+'%';$('#bar').style.background=out?'var(--warn)':'var(--pri)';
+  if(out&&!alerted&&st.signal){alerted=true;raise('lejos');}
+  if(!out)alerted=false;
+  if(st.nav&&d<4){st.nav=false;$('#arrowg').style.display='none';toast(`Ya estás con ${k.n}`);log('Encontrado: estás a su lado');}
+}
+setInterval(tick,400);
+$('#llegar').onclick=()=>{st.nav=!st.nav;$('#arrowg').style.display=st.nav?'':'none';$('#llegar').classList.toggle('on',st.nav);if(st.nav){tgt=[184,192];toast('Sigue la flecha azul');}};
+$('#sonar').onclick=()=>{const g=$('#kidg');g.classList.add('ringing');toast(`La etiqueta de ${kid().n} está sonando`);log('Has hecho sonar la etiqueta');setTimeout(()=>g.classList.remove('ringing'),4000);};
+const TXT={lejos:['se ha alejado',()=>`Está a ${dist()} m, fuera de tu zona de ${st.limit} m.`,'Mira el mapa y usa «Cómo llegar». Si no lo ves, haz sonar la etiqueta.'],
+ caida:['posible caída fuerte',()=>'Golpe fuerte y unos segundos sin movimiento.','Acércate a comprobar que está bien. Si es un juego, márcala como resuelta.'],
+ agua:['está en el agua lejos de ti',()=>`La etiqueta detecta agua y está a ${dist()} m de ti.`,'Ve hacia la piscina o la orilla y avisa al socorrista si no lo ves.'],
+ sos:['ha pulsado el botón SOS',()=>'Ha apretado la etiqueta del cuello para pedir ayuda.','Ve a buscarlo y avisa a tu círculo de cuidadores.'],
+ cambio:['lleva una prenda sin señal',()=>'La camiseta no responde: puede que se la haya quitado o cambiado.','Comprueba qué lleva puesto. En los packs, la otra prenda puede llevar localizador.']};
+function raise(k){
+  const [t,d,h]=TXT[k];const now=new Date();const hh=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+  const a={id:Date.now(),k,t:`${kid().n} ${t}`,d:d(),h,hh,res:false};
+  st.alerts.unshift(a);st.unread++;badge();log('Alerta: '+a.t);
+  st.lastA=a;$('#mt').textContent=a.t;$('#md').textContent=a.d;$('#modal').hidden=false;
+  if(navigator.vibrate){try{navigator.vibrate(200)}catch(e){}}
+}
+$('#mok').onclick=()=>{$('#modal').hidden=true;go('mapa');};
+$('#mdet').onclick=()=>{$('#modal').hidden=true;openAlert(st.lastA);};
+$$('[data-sim]').forEach(b=>b.onclick=()=>{const k=b.dataset.sim;b.closest('details').open=false;
+  if(k==='lejos'){const r=(st.limit+15)*PX;tgt=[180+r*.7,190-r*.7];alerted=false;if(!st.on)raise('lejos');}
+  else if(k==='agua'){tgt=[280,300];setTimeout(()=>raise('agua'),1300);}
+  else if(k==='cambio'){st.signal=false;raise('cambio');}
+  else if(k==='vuelve'){st.signal=true;tgt=[192,180];toast(`${kid().n} vuelve a estar cerca`);}
+  else raise(k);});
+function badge(){const b=$('#badge');b.textContent=st.unread;b.style.display=st.unread?'flex':'none';}
+function renderAlerts(){
+  $('#noal').hidden=st.alerts.length>0;
+  $('#allist').innerHTML=st.alerts.map((a,i)=>`<button class="item" data-a="${i}" style="${a.k==='sos'&&!a.res?'background:var(--warn-soft);border-color:var(--warn)':''}"><div class="ico" style="${a.res?'':'background:var(--warn-soft);color:var(--warn)'}">${a.res?'✓':'!'}</div><div class="grow"><h2>${esc(a.t)}</h2><p class="mute small">${esc(a.hh)} · ${a.res?'Resuelta':'Pendiente'}</p></div>›</button>`).join('');
+}
+$('#allist').onclick=e=>{const b=e.target.closest('[data-a]');if(b)openAlert(st.alerts[+b.dataset.a]);};
+function openAlert(a){st.open=a;$('#adt').textContent=a.t;$('#add').textContent=a.d;$('#adh').textContent=a.h;$('#adpill').textContent=a.res?'Resuelta · '+a.hh:'Pendiente · '+a.hh;$('#adres').disabled=a.res;go('alerta');}
+$('#adver').onclick=()=>go('mapa');
+$('#adllamar').onclick=()=>{const n=Object.keys(st.notify).filter(k=>st.notify[k]);toast(`Aviso enviado a ${n.length?n.join(' y '):'tu círculo'} (simulado)`);log('Aviso enviado al círculo');};
+$('#adres').onclick=()=>{st.open.res=true;log('Alerta resuelta: '+st.open.t);toast('Alerta marcada como resuelta');go('alertas');};
+// historial
+function log(t){const now=new Date();st.hist.unshift({t,h:now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')});}
+function renderHist(){const base=[{t:'Llegada a '+st.place.toLowerCase()+' · modo salida activado',h:'10:02'},{t:kid().n+' en la zona de atracciones',h:'10:40'},{t:'Pausa para comer',h:'13:15'}];
+  $('#hist').innerHTML=[...st.hist,...base].map(e=>`<div><p class="mute small">${esc(e.h)}</p><p style="font-weight:700">${esc(e.t)}</p></div>`).join('');}
+// familia
+function renderFamily(){
+  $('#kidlist').innerHTML=st.kids.map((k,i)=>`<button class="item" data-k2="${i}"><div class="ico" style="background:${k.col};color:#fff">${esc(k.n[0])}</div><div class="grow"><h2>${esc(k.n)}</h2><p class="mute small">${k.age} años</p></div><span class="pill">${i===st.cur?'En el mapa':'Ver'}</span></button>`).join('');
+  $('#garments').innerHTML=st.kids.map((k,i)=>`<div class="card row" style="padding:12px 14px"><div class="grow"><h2>Camiseta de ${esc(k.n)}</h2><p class="mute small">${i===0?'Azul marino · talla 5-6':'Verde salvia · talla 7-8'} · lavada 6 veces</p></div><span class="pill ${i===st.cur&&!st.signal?'w':''}">${i===st.cur&&!st.signal?'Sin señal':'Activa'}</span></div>`).join('');
+  $('#people').innerHTML=st.people.map(p=>`<div class="card row" style="padding:12px 14px"><div class="ico">${esc(p.n[0])}</div><div class="grow"><h2>${esc(p.n)}</h2><p class="mute small">${esc(p.r)}</p></div><span class="pill">${esc(p.p)}</span></div>`).join('');
+}
+$('#kidlist').onclick=e=>{const b=e.target.closest('[data-k2]');if(b){st.cur=+b.dataset.k2;st.signal=true;renderKids();go('mapa');}};
+let inv={rel:'Abuelo/a',perm:'Solo en modo salida'};
+function renderInv(){chips($('#rels'),['Pareja','Otro progenitor','Abuelo/a','Monitor/a'],inv.rel,v=>{inv.rel=v;renderInv();});chips($('#perms'),['Siempre','Solo en modo salida','Temporal (7 días)'],inv.perm,v=>{inv.perm=v;renderInv();});}
+renderInv();
+$('#invsend').onclick=()=>{const n=$('#invn').value.trim();if(!n){toast('Escribe un nombre');return;}st.people.push({n,r:inv.rel+' · invitación enviada',p:inv.perm});st.notify[n]=false;$('#invn').value='';toast(`Invitación enviada a ${n}`);go('familia');};
+// tienda
+const PRODS=[{id:'cam',n:'Camiseta Aprop',p:80,d:'Algodón, localizador integrado en la etiqueta. Se lava a 40 °C.',ok:true},{id:'pack',n:'Pack camiseta + pantalón',p:120,d:'Conjunto de salida. El localizador va en la camiseta.',ok:true},{id:'jer',n:'Jersey Aprop',p:null,d:'Próximamente.',ok:false}];
+$('#products').innerHTML=PRODS.map(p=>`<button class="item" ${p.ok?`data-p="${p.id}"`:'disabled style="opacity:.55;cursor:default"'}><div class="ico">${p.id==='pack'?'2':p.id==='jer'?'J':'C'}</div><div class="grow"><h2>${p.n}</h2><p class="mute small">${p.d}</p></div><b>${p.p?p.p+' €':'Pronto'}</b></button>`).join('');
+let cp=null,size='5-6',pcol='Azul marino';
+$('#products').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;cp=PRODS.find(x=>x.id===b.dataset.p);$('#ctit').textContent=cp.n;$('#cdesc').textContent=cp.d;renderBuy();go('compra');};
+function renderBuy(){chips($('#sizes'),['3-4','5-6','7-8'],size,v=>{size=v;renderBuy();});chips($('#pcolors'),['Azul marino','Verde salvia','Mostaza'],pcol,v=>{pcol=v;renderBuy();});$('#ctot').textContent=cp.p+' €';}
+$('#cbuy').onclick=()=>{toast(`Reserva hecha: ${cp.n}, talla ${size} (simulada, sin pago)`);go('tienda');};
+// ajustes
+$$('#s-ajustes .sw').forEach(s=>{if(s.id!=='swsimple')s.onclick=()=>s.setAttribute('aria-checked',s.getAttribute('aria-checked')!=='true');});
+$('#swsimple').onclick=e=>{const on=e.currentTarget.getAttribute('aria-checked')!=='true';e.currentTarget.setAttribute('aria-checked',on);$('#phone').classList.toggle('big',on);toast(on?'Modo sencillo activado':'Modo sencillo desactivado');};
+$('#clear').onclick=e=>{st.hist=[];e.currentTarget.textContent='Historial borrado';};
+const FAQ=[['¿Cómo se lava?','Como cualquier camiseta, a 40 °C. La etiqueta está encapsulada para resistir la lavadora.'],['¿De verdad no se carga?','Está diseñada para no tener que cargarla: combina una batería flexible de larga duración con un tejido que genera energía con el movimiento. Es el principal reto técnico del proyecto y se está validando.'],['¿Cómo sabe dónde está?','Si el niño está cerca, tu móvil mide la distancia directamente. Si está más lejos, la etiqueta se apoya en las redes de localización de los móviles que pasan cerca.'],['¿Funciona dentro de edificios?','El aviso de distancia sí. La posición en el mapa puede ser menos precisa en interiores o en zonas sin gente cerca.'],['¿Qué pasa si se cambia de camiseta?','La app te avisa de que la prenda está sin señal. Con un pack, el conjunto de salida va completo.'],['¿Quién ve la ubicación?','Solo las personas de tu círculo, con los permisos que elijas. El historial se borra a las 24 horas.']];
+$('#faq').innerHTML=FAQ.map(f=>`<details class="card"><summary style="cursor:pointer;font-weight:800;min-height:28px">${f[0]}</summary><p class="mute small" style="margin-top:8px">${f[1]}</p></details>`).join('');
+renderKids();renderSalida();badge();
+}
+</script>
+</body>
+</html>
